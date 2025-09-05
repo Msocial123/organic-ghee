@@ -1,0 +1,58 @@
+cat > /home/ubuntu/organic-ghee/charts/restorent/templates/deployment.yaml <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "restorent.fullname" . }}
+  labels:
+    app: {{ include "restorent.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "restorent.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "restorent.name" . }}
+    spec:
+      containers:
+        - name: {{ include "restorent.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.port }}
+          env:
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "restorent.fullname" . }}-secret
+                  key: MONGODB_URI
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "restorent.fullname" . }}-secret
+                  key: SESSION_SECRET
+            - name: PORT
+              value: "{{ .Values.service.port }}"
+            - name: NODE_ENV
+              value: "{{ .Values.nodeEnv }}"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.service.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.service.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/public/dishimage
+      volumes:
+        - name: uploads
+          emptyDir: {}
+EOF
+

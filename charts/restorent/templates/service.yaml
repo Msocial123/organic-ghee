@@ -1,0 +1,20 @@
+cat > /home/ubuntu/organic-ghee/charts/restorent/templates/service.yaml <<'EOF'
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "restorent.fullname" . }}-svc
+  labels:
+    app: {{ include "restorent.name" . }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app: {{ include "restorent.name" . }}
+  ports:
+    - protocol: TCP
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.port }}
+{{- if eq .Values.service.type "NodePort" }}
+      nodePort: {{ .Values.service.nodePort }}
+{{- end }}
+EOF
+
